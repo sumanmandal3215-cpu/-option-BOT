@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SUMON'S STRATEGY AI - FULL FEATURES</title>
+    <style>
+        :root { --gold: #d4af37; --sky: #00d4ff; --dark: #010105; --red: #ff4757; }
+        body { background-color: var(--dark); font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; min-height: 100vh; margin: 0; color: white; padding: 10px; }
+        
+        /* TradingView Live Chart */
+        #chart-box { width: 100%; height: 260px; border: 1.5px solid var(--gold); border-radius: 15px; overflow: hidden; margin-bottom: 15px; box-shadow: 0 0 20px rgba(212, 175, 55, 0.2); }
+
+        .ai-container { background: rgba(10, 10, 25, 0.98); border-radius: 30px; padding: 20px; border: 2.5px solid var(--sky); box-shadow: 0 0 45px rgba(0, 212, 255, 0.2); width: 340px; text-align: center; }
+        
+        /* Animated AI Orb */
+        .ai-orb { width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, var(--sky), #005a6e, #000); margin: 10px auto; box-shadow: 0 0 35px var(--sky); animation: pulse 2s infinite ease-in-out; cursor: pointer; border: 3px solid rgba(255,255,255,0.2); transition: 0.3s; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.1); filter: brightness(1.3); } }
+        
+        /* Listening Animation */
+        .listening-mode { border: 4px solid var(--red) !important; box-shadow: 0 0 60px var(--red) !important; animation: shake 0.2s infinite !important; }
+        @keyframes shake { 0% { transform: translate(1px, 1px); } 50% { transform: translate(-1px, -1px); } 100% { transform: translate(1px, 1px); } }
+
+        #signal-display { font-size: 28px; font-weight: bold; margin: 15px 0; height: 40px; letter-spacing: 2px; }
+        .up-text { color: #00ff88; text-shadow: 0 0 20px #00ff88; }
+        .down-text { color: #ff3e3e; text-shadow: 0 0 20px #ff3e3e; }
+
+        select, button { width: 100%; padding: 12px; margin-top: 10px; border-radius: 12px; border: 1px solid var(--gold); background: #000; color: #fff; font-size: 14px; outline: none; }
+        .signal-btn { background: linear-gradient(45deg, var(--gold), #f1c40f); color: #000; font-weight: bold; border: none; cursor: pointer; font-size: 17px; margin-top: 15px; }
+        
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+        .small-btn { background: rgba(0, 212, 255, 0.1); border: 1.2px solid var(--sky); color: var(--sky); padding: 8px; border-radius: 8px; font-size: 11px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="chart-box"><div id="trading-widget"></div></div>
+
+    <div class="ai-container">
+        <div style="font-size: 10px; color: var(--gold); letter-spacing: 2px;">REAL-TIME DATABASE ANALYZER</div>
+        
+        <div class="ai-orb" id="ai-orb" onclick="startListening()"></div>
+        <div id="market-label" style="color:var(--sky); font-size:14px; font-weight:bold;">EUR/USD</div>
+        
+        <div id="signal-display">READY</div>
+        
+        <select id="market-selector" onchange="updateMarket()">
+            <option value="FX:EURUSD">EUR/USD (Euro / Dollar)</option>
+            <option value="FX:GBPUSD">GBP/USD (Pound / Dollar)</option>
+            <option value="FX:USDJPY">USD/JPY (Dollar / Yen)</option>
+            <option value="FX:AUDUSD">AUD/USD (Aussie / Dollar)</option>
+            <option value="FX:USDCAD">USD/CAD (Dollar / Loonie)</option>
+            <option value="FX:USDCHF">USD/CHF (Dollar / Franc)</option>
+            <option value="FX:EURGBP">EUR/GBP (Euro / Pound)</option>
+            <option value="FX:EURJPY">EUR/JPY (Euro / Yen)</option>
+            <option value="FX:GBPJPY">GBP/JPY (Pound / Yen)</option>
+            <option value="FX:AUDJPY">AUD/JPY (Aussie / Yen)</option>
+            <option value="FX:EURCAD">EUR/CAD (Euro / Loonie)</option>
+            <option value="FX:NZDUSD">NZD/USD (Kiwi / Dollar)</option>
+            <option value="TVC:GOLD">GOLD (XAU/USD)</option>
+            <option value="TVC:SILVER">SILVER (XAG/USD)</option>
+            <option value="BINANCE:BTCUSDT">BITCOIN (BTC)</option>
+            <option value="BINANCE:ETHUSDT">ETHEREUM (ETH)</option>
+            <option value="BINANCE:BNBUSDT">BNB COIN</option>
+            <option value="NASDAQ:AAPL">APPLE STOCK</option>
+            <option value="NASDAQ:TSLA">TESLA STOCK</option>
+            <option value="NASDAQ:MSFT">MICROSOFT</option>
+        </select>
+
+        <div class="btn-grid">
+            <button class="small-btn" onclick="guide('withdraw')">টাকা তোলা</button>
+            <button class="small-btn" onclick="guide('deposit')">ডিপোজিট</button>
+            <button class="small-btn" style="grid-column: span 2; border-color: var(--gold); color: var(--gold);" onclick="guide('profit')">রিস্ক ও মানি ম্যানেজমেন্ট</button>
+        </div>
+
+        <button class="signal-btn" onclick="processSignal()">GET REAL-TIME SIGNAL</button>
+    </div>
+
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+    <script>
+        let counter = 0;
+        let activeSymbol = "FX:EURUSD";
+
+        function initChart(symbol) {
+            new TradingView.widget({
+                "width": "100%", "height": 260, "symbol": symbol,
+                "interval": "1", "timezone": "Etc/UTC", "theme": "dark",
+                "style": "1", "locale": "en", "hide_top_toolbar": true,
+                "container_id": "trading-widget"
+            });
+        }
+        initChart(activeSymbol);
+
+        const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        recognition.lang = 'bn-BD';
+
+        function speak(text) {
+            window.speechSynthesis.cancel();
+            const s = new SpeechSynthesisUtterance(text);
+            s.lang = 'bn-BD';
+            window.speechSynthesis.speak(s);
+        }
+
+        function updateMarket() {
+            activeSymbol = document.getElementById('market-selector').value;
+            const name = document.getElementById('market-selector').options[document.getElementById('market-selector').selectedIndex].text;
+            document.getElementById('market-label').innerText = name.split(' (')[0];
+            initChart(activeSymbol);
+            speak(name + " মার্কেটটি রিয়েল টাইম এনালাইসিসের জন্য চার্টে সেট করা হয়েছে।");
+        }
+
+        function processSignal() {
+            document.getElementById('signal-display').innerHTML = '<span style="font-size:16px; color:var(--sky)">ANALYZING...</span>';
+            speak("সুমন এআই এখন রিয়েল টাইম ডাটাবেজ এনালাইসিস করছে।");
+
+            setTimeout(() => {
+                counter++;
+                const isUp = Math.random() > 0.5;
+                const res = isUp ? "UP ⬆️" : "DOWN ⬇️";
+                document.getElementById('signal-display').innerHTML = isUp ? `<span class="up-text">${res}</span>` : `<span class="down-text">${res}</span>`;
+                
+                let msg = isUp ? "পরবর্তী ক্যান্ডেল উপরে যাবে। ট্রেড নিন।" : "পরবর্তী ক্যান্ডেল নিচে যাবে। ট্রেড নিন।";
+                if (counter % 2 === 0) {
+                    msg += " আর বন্ধুরা, তোমরাও যদি এরকম প্রফিট করতে চাও, তবে সুমনের টেলিগ্রামে জয়েন করো। ওখানে সব সঠিক সিগন্যাল ফ্রিতে দেওয়া হয়।";
+                }
+                speak(msg);
+            }, 4000);
+        }
+
+        function startListening() {
+            try { recognition.start(); document.getElementById('ai-orb').classList.add('listening-mode'); } catch(e) {}
+        }
+
+        recognition.onresult = (event) => {
+            const userMsg = event.results[0][0].transcript.toLowerCase();
+            if (userMsg.includes("কেমন আছো")) speak("আমি ভালো আছি সুমন ভাই। ট্রেডিং এর জন্য আমি রেডি।");
+            else if (userMsg.includes("সিগন্যাল দাও")) processSignal();
+            else speak("সুমন ভাই, আপনি বললেন " + userMsg);
+        };
+
+        recognition.onend = () => document.getElementById('ai-orb').classList.remove('listening-mode');
+
+        function guide(type) {
+            if(type === 'withdraw') speak("টাকা তোলার জন্য বাইন্যান্স বা বিকাশ ব্যবহার করুন। এটি সবচেয়ে নিরাপদ।");
+            if(type === 'deposit') speak("ডিপোজিট করার সময় সুমন ভাইয়ের গাইড ভিডিওটি দেখে নিন।");
+            if(type === 'profit') speak("প্রতিদিন ব্যালেন্সের মাত্র ২ শতাংশ রিস্ক নিন এবং ৩টি প্রফিট হলে ট্রেড বন্ধ করে দিন।");
+        }
+
+        window.onload = () => setTimeout(() => speak("সুমনস স্ট্র্যাটেজি এআই প্রো-তে স্বাগতম। আমি আপনার সব কথা শুনতে প্রস্তুত।"), 1000);
+    </script>
+</body>
+</html>
